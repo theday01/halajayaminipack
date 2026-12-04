@@ -1,0 +1,35 @@
+/* ===== hala — أنماط الهواتف والشاشات الصغيرة ===== */
+@media(max-width:900px){
+  .bg{display:grid}
+  .links{display:none;position:absolute;top:100%;inset-inline:0;flex-direction:column;gap:0;margin:0;padding:8px 20px 16px;background:var(--navs);border-bottom:1px solid var(--line);box-shadow:0 20px 30px rgba(10,47,92,.12)}
+  .nb.open .links{display:flex}
+  .links a{padding:13px 4px;border-radius:0;border-bottom:1px solid var(--line)}
+  .links a:last-child{border-bottom:0}
+  .links a[aria-current=true]::after{inset-inline:4px auto;width:22px;bottom:6px}
+}
+
+@media(max-width:600px){.util .wrap{flex-wrap:nowrap;justify-content:space-between}.util .info{margin:0}.nbtn{display:none}.bt small{display:none}.bt b{font-size:14.5px;white-space:normal}.hh{display:none!important}}
+
+@media(max-width:900px){
+  .hero{padding:44px 0 80px}
+  .hg{grid-template-columns:1fr;gap:64px}
+  .hv{width:min(100%,290px)}
+  .a3{inset:-26px -26px 0}.a2{inset:-13px -13px 0}
+  .c1{inset-inline-end:-16px}  .c2{inset-inline-start:-16px}
+}
+
+@media(max-width:900px){.about{grid-template-columns:1fr;gap:40px}.qp{order:-1}.cr{grid-template-columns:1fr}}
+
+@media(max-width:820px){.book{grid-template-columns:1fr;padding:22px;gap:26px}.times{grid-template-columns:repeat(3,1fr)}}
+
+@media(max-width:760px){.cards{grid-template-columns:1fr}}
+
+@media(max-width:600px){.arrows{display:none}}
+
+@media(max-width:900px){.fg{grid-template-columns:1fr 1fr}}
+
+@media(max-width:560px){.fg{grid-template-columns:1fr;gap:32px}footer{padding-top:48px}}
+
+@media(max-width:600px){.fab a span{display:none}.fab a,:root[dir="rtl"] .fab a{padding:7px}.fab{gap:10px}}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}

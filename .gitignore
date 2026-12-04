@@ -1,0 +1,5 @@
+/.freebuff/
+/inc/local.php
+/storage/installed.lock
+/storage/uploads/*
+!/storage/uploads/.htaccess
