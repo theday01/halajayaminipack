@@ -405,3 +405,18 @@ footer .fd{color:#9FB6D3;font-size:14.5px;max-width:32ch;margin:16px 0 0}
 
 /* توقيع التطوير في أسفل الموقع */
 .fb .dev{color:#C6B48C}
+
+/* زر نسخ/مشاركة رقم الهاتف في بطاقة التواصل */
+.cpc{margin-inline-start:8px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--h);font:600 12px var(--sans);cursor:pointer;vertical-align:middle;line-height:1.7;transition:border-color .2s,color .2s}
+.cpc:hover{border-color:var(--gold);color:var(--gold2)}
+.cpc.icb{padding:4px 8px;display:inline-grid;place-items:center}
+.cpc.icb .ic{width:14px;height:14px}
+.cpc:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* زر العودة للأعلى */
+.tbtn{position:fixed;inset-inline-start:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:24;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--h);display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 24px rgba(10,47,92,.18);opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .25s,transform .25s}
+.tbtn.show{opacity:1;transform:none;pointer-events:auto}
+.tbtn .ic{width:20px;height:20px}
+.tbtn:hover{border-color:var(--gold);color:var(--gold2)}
+.tbtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:600px){.tbtn{width:42px;height:42px;inset-inline-start:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px))}}

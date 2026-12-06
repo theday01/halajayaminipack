@@ -22,7 +22,7 @@ const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const UPLOAD_DIR      = __DIR__ . '/../storage/uploads';
 const UPLOAD_URL      = 'storage/uploads';
 
-/** بيانات اتصال PostgreSQL كما كتبها المثبّت. */
+/** بيانات اتصال MySQL كما كتبها المثبّت. */
 function config_db(): array
 {
     static $cfg = null;

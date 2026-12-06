@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * بنية قاعدة بيانات PostgreSQL والبيانات الافتراضية.
+ * بنية قاعدة بيانات MySQL (MariaDB) والبيانات الافتراضية.
  * يستخدمها install.php فقط (والاختبارات).
  */
 
@@ -10,44 +10,56 @@ function db_statements(): array
 {
     return [
         'CREATE TABLE IF NOT EXISTS settings (
-            key   text PRIMARY KEY,
-            value text NOT NULL
-        )',
+            `key`   VARCHAR(190) NOT NULL,
+            `value` LONGTEXT NOT NULL,
+            PRIMARY KEY (`key`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
         'CREATE TABLE IF NOT EXISTS bookings (
-            id         serial PRIMARY KEY,
-            name       text NOT NULL,
-            phone      text NOT NULL,
-            cin        text NOT NULL,
-            bdate      date NOT NULL,
-            btime      text NOT NULL,
-            created_at timestamptz NOT NULL DEFAULT now(),
-            CONSTRAINT bookings_slot_unique UNIQUE (bdate, btime)
-        )',
-        'CREATE INDEX IF NOT EXISTS bookings_cin_idx ON bookings (cin)',
-        'CREATE INDEX IF NOT EXISTS bookings_date_idx ON bookings (bdate)',
+            id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            name       VARCHAR(190) NOT NULL,
+            phone      VARCHAR(32) NOT NULL,
+            cin        VARCHAR(16) NOT NULL,
+            bdate      DATE NOT NULL,
+            btime      VARCHAR(8) NOT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY bookings_slot_unique (bdate, btime),
+            KEY bookings_cin_idx (cin),
+            KEY bookings_date_idx (bdate)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
         'CREATE TABLE IF NOT EXISTS holidays (
-            id         serial PRIMARY KEY,
-            name       text NOT NULL,
-            start_date date NOT NULL,
-            days       integer NOT NULL DEFAULT 1 CHECK (days BETWEEN 1 AND 60)
-        )',
+            id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `key`      VARCHAR(190) NOT NULL DEFAULT \'\',
+            year       SMALLINT NULL,
+            name       VARCHAR(190) NOT NULL,
+            start_date DATE NOT NULL,
+            days       TINYINT UNSIGNED NOT NULL DEFAULT 1,
+            recurring  TINYINT(1) NOT NULL DEFAULT 0,
+            kind       VARCHAR(20) NOT NULL DEFAULT \'national\',
+            active     TINYINT(1) NOT NULL DEFAULT 1,
+            note       VARCHAR(255) NOT NULL DEFAULT \'\',
+            PRIMARY KEY (id),
+            UNIQUE KEY holidays_year_key_uniq (year, `key`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
         'CREATE TABLE IF NOT EXISTS faq (
-            id         serial PRIMARY KEY,
-            sort_order integer NOT NULL DEFAULT 0,
-            q_ar text NOT NULL, a_ar text NOT NULL,
-            q_fr text NOT NULL DEFAULT \'\', a_fr text NOT NULL DEFAULT \'\',
-            q_da text NOT NULL DEFAULT \'\', a_da text NOT NULL DEFAULT \'\'
-        )',
+            id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            sort_order INT NOT NULL DEFAULT 0,
+            q_ar TEXT NOT NULL, a_ar TEXT NOT NULL,
+            q_fr TEXT NOT NULL, a_fr TEXT NOT NULL,
+            q_da TEXT NOT NULL, a_da TEXT NOT NULL,
+            PRIMARY KEY (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
         'CREATE TABLE IF NOT EXISTS services (
-            id         serial PRIMARY KEY,
-            sort_order integer NOT NULL DEFAULT 0,
-            icon       text NOT NULL DEFAULT \'heart\',
-            minutes    integer NOT NULL DEFAULT 60,
-            price      integer NOT NULL DEFAULT 300,
-            title_ar text NOT NULL, desc_ar text NOT NULL, tag_ar text NOT NULL DEFAULT \'\',
-            title_fr text NOT NULL DEFAULT \'\', desc_fr text NOT NULL DEFAULT \'\', tag_fr text NOT NULL DEFAULT \'\',
-            title_da text NOT NULL DEFAULT \'\', desc_da text NOT NULL DEFAULT \'\', tag_da text NOT NULL DEFAULT \'\'
-        )',
+            id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            sort_order INT NOT NULL DEFAULT 0,
+            icon       VARCHAR(40) NOT NULL DEFAULT \'heart\',
+            minutes    SMALLINT NOT NULL DEFAULT 60,
+            price      INT NOT NULL DEFAULT 300,
+            title_ar TEXT NOT NULL, desc_ar TEXT NOT NULL, tag_ar TEXT NOT NULL,
+            title_fr TEXT NOT NULL, desc_fr TEXT NOT NULL, tag_fr TEXT NOT NULL,
+            title_da TEXT NOT NULL, desc_da TEXT NOT NULL, tag_da TEXT NOT NULL,
+            PRIMARY KEY (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
     ];
 }
 
@@ -81,13 +93,15 @@ function seed_settings(PDO $pdo, string $adminName, string $adminPass): void
             'logo'   => 'assets/logo-mark.png',
         ],
         'hours'           => $hours,
+        'holidays_schema_v' => 2,
+        'holidays_synced'   => [],
         'session_minutes' => SESSION_MINUTES_DEFAULT,
         'break_minutes'   => BREAK_MINUTES_DEFAULT,
         'horizon_days'    => HORIZON_DAYS_DEFAULT,
         'auth_lock'       => ['fails' => 0, 'until' => 0],
     ];
 
-    $st = $pdo->prepare('INSERT INTO settings (key, value) VALUES (?, ?)');
+    $st = $pdo->prepare('INSERT INTO settings (`key`, `value`) VALUES (?, ?)');
     foreach ($defaults as $key => $value) {
         $st->execute([$key, json_encode($value, JSON_UNESCAPED_UNICODE)]);
     }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/inc/booking.php';
 require_once __DIR__ . '/inc/admin-ui.php';
 require_once __DIR__ . '/inc/uploads.php';
+require_once __DIR__ . '/inc/icons.php';
+require_once __DIR__ . '/inc/holidays.php';
 
 admin_boot();
 
@@ -13,7 +15,6 @@ if (!is_installed()) {
 require_admin();
 
 const LANGS = ['ar' => 'العربية', 'fr' => 'الفرنسية', 'da' => 'الدارجة'];
-const ICONS = ['user', 'people', 'smile', 'wind', 'refresh', 'eye', 'flame', 'moon', 'zap', 'compass', 'heart'];
 const TABS  = [
     'general'  => 'الهوية والصور',
     'hours'    => 'أوقات العمل',
@@ -33,9 +34,13 @@ if (admin_setup_pending()) {
     $tab = 'security';
 }
 
-function redirect_tab(string $tab): never
+function redirect_tab(string $tab, array $extra = []): never
 {
-    header('Location: admin-settings.php?t=' . $tab);
+    $query = 't=' . $tab;
+    foreach ($extra as $key => $value) {
+        $query .= '&' . $key . '=' . rawurlencode((string) $value);
+    }
+    header('Location: admin-settings.php?' . $query);
     exit;
 }
 
@@ -56,6 +61,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     }
 
     $action = (string) ($_POST['action'] ?? '');
+    $postYear = (int) ($_POST['year'] ?? 0);
+    if ($postYear < 2020 || $postYear > 2100) {
+        $postYear = (int) date('Y');
+    }
 
     if (admin_setup_pending() && !in_array($action, ['password', '2fa_enable'], true)) {
         flash_set('err', 'أكمل تأمين الحساب أولًا: غيّر كلمة المرور الافتراضية وفعّل المصادقة الثنائية.');
@@ -111,33 +120,71 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 flash_set('ok', 'تم حفظ أوقات العمل. تُطبَّق على المواعيد الجديدة مباشرة.');
                 break;
 
-            case 'holiday_save':
+            case 'holiday_bulk_save':
+                $ids     = array_values((array) ($_POST['holiday_id'] ?? []));
+                $names   = array_values((array) ($_POST['holiday_name'] ?? []));
+                $starts  = array_values((array) ($_POST['holiday_start'] ?? []));
+                $daysArr = array_values((array) ($_POST['holiday_days'] ?? []));
+                $actives = (array) ($_POST['holiday_active'] ?? []);
+                $st = db()->prepare(
+                    'UPDATE holidays SET name = ?, start_date = ?, days = ?, active = ? WHERE id = ? AND year = ?'
+                );
+                foreach ($ids as $i => $id) {
+                    $id    = (int) $id;
+                    $name  = trim((string) ($names[$i] ?? ''));
+                    $start = trim((string) ($starts[$i] ?? ''));
+                    $days  = (int) ($daysArr[$i] ?? 1);
+                    if ($id <= 0) {
+                        continue;
+                    }
+                    if (mb_strlen($name) < 2) {
+                        throw new RuntimeException('اكتب اسمًا واضحًا لكل عطلة.');
+                    }
+                    $parsed = DateTime::createFromFormat('!Y-m-d', $start);
+                    if (!$parsed || $parsed->format('Y-m-d') !== $start) {
+                        throw new RuntimeException('تاريخ غير صالح في إحدى العطل (' . $start . ').');
+                    }
+                    if ($days < 1 || $days > 60) {
+                        throw new RuntimeException('مدة العطلة يجب أن تكون بين يوم واحد و 60 يومًا.');
+                    }
+                    $st->execute([$name, $start, $days, isset($actives[$i]) ? 1 : 0, $id, $postYear]);
+                }
+                flash_set('ok', 'تم حفظ تعديلات عطل سنة ' . $postYear . '، وتُطبَّق على الحجز مباشرة.');
+                break;
+
+            case 'holiday_add':
                 $name  = post_text('name');
                 $start = post_text('start_date');
                 $days  = (int) ($_POST['days'] ?? 1);
                 if (mb_strlen($name) < 2) {
-                    throw new RuntimeException('اكتب اسم العطلة.');
+                    throw new RuntimeException('اكتب اسم الإغلاق الخاص.');
                 }
                 $parsed = DateTime::createFromFormat('!Y-m-d', $start);
-                if (!$parsed || $parsed->format('Y-m-d') !== $start) {
-                    throw new RuntimeException('تاريخ بداية العطلة غير صالح.');
+                if (!$parsed || $parsed->format('Y-m-d') !== $start || (int) $parsed->format('Y') !== $postYear) {
+                    throw new RuntimeException('التاريخ يجب أن يكون داخل سنة ' . $postYear . '.');
                 }
                 if ($days < 1 || $days > 60) {
                     throw new RuntimeException('مدة العطلة يجب أن تكون بين يوم واحد و 60 يومًا.');
                 }
-                if (post_id() > 0) {
-                    $st = db()->prepare('UPDATE holidays SET name = ?, start_date = ?, days = ? WHERE id = ?');
-                    $st->execute([$name, $start, $days, post_id()]);
-                } else {
-                    $st = db()->prepare('INSERT INTO holidays (name, start_date, days) VALUES (?, ?, ?)');
-                    $st->execute([$name, $start, $days]);
-                }
-                flash_set('ok', 'تم حفظ العطلة، وأُغلقت تلك الأيام في الحجز.');
+                db()->prepare(
+                    'INSERT INTO holidays (`key`, year, name, start_date, days, recurring, kind, active)
+                     VALUES (?, ?, ?, ?, ?, 0, \'custom\', 1)'
+                )->execute(['custom-' . bin2hex(random_bytes(4)), $postYear, $name, $start, $days]);
+                flash_set('ok', 'تمت إضافة الإغلاق الخاص وأُغلقت أيامه في الحجز.');
                 break;
 
             case 'holiday_delete':
-                db()->prepare('DELETE FROM holidays WHERE id = ?')->execute([post_id()]);
-                flash_set('ok', 'تم حذف العطلة.');
+                $st = db()->prepare("DELETE FROM holidays WHERE id = ? AND kind = 'custom'");
+                $st->execute([post_id()]);
+                flash_set(
+                    $st->rowCount() > 0 ? 'ok' : 'err',
+                    $st->rowCount() > 0 ? 'تم حذف الإغلاق الخاص.' : 'العطل الرسمية لا تُحذف؛ أوقفها من خانة «مفعّلة».'
+                );
+                break;
+
+            case 'holiday_restore':
+                holidays_sync_year($postYear, true);
+                flash_set('ok', 'تمت استعادة العطل الرسمية الناقصة لسنة ' . $postYear . ' دون المساس بتعديلاتك.');
                 break;
 
             case 'faq_save':
@@ -177,7 +224,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     throw new RuntimeException('اسم الخدمة ووصفها بالعربية مطلوبان.');
                 }
                 $icon = (string) ($_POST['icon'] ?? 'heart');
-                if (!in_array($icon, ICONS, true)) {
+                if (!isset(icon_registry()[$icon])) {
                     $icon = 'heart';
                 }
                 $minutes = (int) ($_POST['minutes'] ?? 60);
@@ -302,13 +349,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         exit;
     }
 
-    redirect_tab($tab);
+    redirect_tab($tab, $tab === 'holidays' ? ['y' => $postYear] : []);
 }
 
 /* بيانات الصفحة */
 $media     = (array) setting('media', []);
 $hours     = hours_config();
-$holidays  = db()->query('SELECT * FROM holidays ORDER BY start_date, id')->fetchAll();
+$holidays  = db()->query('SELECT id, name, start_date, days, recurring FROM holidays ORDER BY start_date, id')->fetchAll();
 $faqs      = faq_rows();
 $services  = service_rows();
 $meta      = admin_meta();
@@ -431,52 +478,135 @@ admin_page_start(TABS[$tab], 'general');
 
 <?php elseif ($tab === 'holidays'): ?>
 
+  <?php
+    $holYear = (int) ($_GET['y'] ?? date('Y'));
+    if ($holYear < 2020 || $holYear > 2100) {
+        $holYear = (int) date('Y');
+    }
+    $holRows = holiday_rows($holYear);
+    $myRows  = [];
+    $customs = [];
+    $closedN = 0;
+    foreach ($holRows as $h) {
+        if ((int) $h['year'] !== $holYear) {
+            continue;
+        }
+        $myRows[] = $h;
+        if ((string) $h['kind'] === 'custom') {
+            $customs[] = $h;
+        }
+        if ((int) $h['active'] === 1) {
+            $closedN += (int) $h['days'];
+        }
+    }
+  ?>
+
   <div class="card">
-    <h2>إضافة عطلة</h2>
-    <p class="muted">حدّد عدد الأيام: يمكن جعل «رأس السنة» 3 أيام بدل يوم واحد.</p>
-    <form method="post" action="admin-settings.php?t=holidays">
-      <input type="hidden" name="csrf" value="<?= htmlspecialchars(csrf_token()) ?>">
-      <input type="hidden" name="action" value="holiday_save">
-      <div class="grid3">
-        <div><label for="name">اسم العطلة</label><input id="name" name="name" value="رأس السنة" required></div>
-        <div><label for="start_date">أول يوم</label><input id="start_date" name="start_date" type="date" required></div>
-        <div><label for="days">عدد الأيام</label><input id="days" name="days" type="number" min="1" max="60" value="1" required></div>
+    <div class="toolbar">
+      <div>
+        <h2>تقويم العطل — <?= $holYear ?></h2>
+        <p class="muted" style="margin:0">تُحمَّل عطل السنة تلقائيًا: الأعياد الوطنية والمناسبات الدينية. عدّل التاريخ أو المدة إن أعلنت الجهات الرسمية ما يخالف التقدير، وأوقف أي عطلة لا تُغلق فيها العيادة.</p>
       </div>
-      <p><button type="submit" class="btn">إضافة العطلة</button></p>
-    </form>
+      <nav class="yearnav" aria-label="تغيير السنة">
+        <a href="admin-settings.php?t=holidays&amp;y=<?= $holYear - 1 ?>" aria-label="السنة السابقة">›</a>
+        <b><?= $holYear ?></b>
+        <a href="admin-settings.php?t=holidays&amp;y=<?= $holYear + 1 ?>" aria-label="السنة القادمة">‹</a>
+      </nav>
+    </div>
+    <div class="stats" style="margin:4px 0 0">
+      <div class="stat"><b><?= count($myRows) ?></b><span>عطلة في التقويم</span></div>
+      <div class="stat"><b><?= $closedN ?></b><span>يوم مُغلق للحجز</span></div>
+      <div class="stat"><b><?= $holYear === (int) date('Y') ? 'الحالية' : (string) $holYear ?></b><span>السنة المعروضة</span></div>
+    </div>
   </div>
 
-  <h2>العطل المسجّلة</h2>
-  <?php if (!$holidays): ?>
-    <div class="card"><p class="empty">لا توجد عطل مسجّلة.</p></div>
-  <?php endif; ?>
-  <?php foreach ($holidays as $h): ?>
-    <?php $end = date('Y-m-d', strtotime($h['start_date'] . ' +' . ((int) $h['days'] - 1) . ' days')); ?>
-    <details class="item">
-      <summary><?= htmlspecialchars($h['name']) ?> — <?= htmlspecialchars($h['start_date']) ?><?= $h['days'] > 1 ? ' إلى ' . htmlspecialchars($end) : '' ?> (<?= (int) $h['days'] ?> يوم)</summary>
-      <div class="body">
-        <form method="post" action="admin-settings.php?t=holidays">
-          <input type="hidden" name="csrf" value="<?= htmlspecialchars(csrf_token()) ?>">
-          <input type="hidden" name="action" value="holiday_save">
-          <input type="hidden" name="id" value="<?= (int) $h['id'] ?>">
-          <div class="grid3">
-            <div><label>اسم العطلة</label><input name="name" value="<?= htmlspecialchars($h['name']) ?>" required></div>
-            <div><label>أول يوم</label><input name="start_date" type="date" value="<?= htmlspecialchars($h['start_date']) ?>" required></div>
-            <div><label>عدد الأيام</label><input name="days" type="number" min="1" max="60" value="<?= (int) $h['days'] ?>" required></div>
+  <form method="post" action="admin-settings.php?t=holidays&amp;y=<?= $holYear ?>">
+    <input type="hidden" name="csrf" value="<?= htmlspecialchars(csrf_token()) ?>">
+    <input type="hidden" name="action" value="holiday_bulk_save">
+    <input type="hidden" name="year" value="<?= $holYear ?>">
+    <div class="tbl">
+      <table class="hlist">
+        <thead>
+          <tr><th>الاسم</th><th>النوع</th><th>أول يوم</th><th>الأيام</th><th>آخر يوم</th><th>مفعّلة</th></tr>
+        </thead>
+        <tbody>
+        <?php if (!$myRows): ?>
+          <tr><td colspan="6" class="empty">لا توجد عطل لهذه السنة بعد.</td></tr>
+        <?php endif; ?>
+        <?php foreach ($myRows as $i => $h): $on = (int) $h['active'] === 1; ?>
+          <tr<?= $on ? '' : ' class="off"' ?>>
+            <td>
+              <input type="hidden" name="holiday_id[]" value="<?= (int) $h['id'] ?>">
+              <input name="holiday_name[]" value="<?= htmlspecialchars((string) $h['name']) ?>" aria-label="اسم العطلة" required>
+            </td>
+            <td><span class="badge<?= (string) $h['kind'] === 'religious' ? ' warn' : '' ?>"><?= holiday_kind_label((string) $h['kind']) ?></span></td>
+            <td><input type="date" name="holiday_start[]" value="<?= htmlspecialchars((string) $h['start_date']) ?>" aria-label="أول يوم"></td>
+            <td><input type="number" min="1" max="60" name="holiday_days[]" value="<?= (int) $h['days'] ?>" aria-label="عدد الأيام" style="min-width:70px"></td>
+            <td class="muted nowrap"><?= htmlspecialchars(holiday_end_date($h)) ?></td>
+            <td><input type="checkbox" name="holiday_active[<?= $i ?>]" value="1"<?= $on ? ' checked' : '' ?> aria-label="مفعّلة"></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">المناسبات الدينية محسوبة بتقويم هجري حسابي، وقد تختلف بيوم عن الإعلان الرسمي. الأيام غير المفعّلة تبقى في القائمة لكن تفتح للحجز.</p>
+    <p><button type="submit" class="btn">حفظ تعديلات <?= $holYear ?></button></p>
+  </form>
+
+  <div class="config2">
+    <div class="card">
+      <h3>إغلاق استثنائي</h3>
+      <p class="hint">ليوم أو أيام لا تدخل ضمن العطل المعتادة.</p>
+      <form method="post" action="admin-settings.php?t=holidays&amp;y=<?= $holYear ?>">
+        <input type="hidden" name="csrf" value="<?= htmlspecialchars(csrf_token()) ?>">
+        <input type="hidden" name="action" value="holiday_add">
+        <input type="hidden" name="year" value="<?= $holYear ?>">
+        <label for="hname">الاسم</label>
+        <input id="hname" name="name" placeholder="مثال: إغلاق استثنائي" required>
+        <div class="grid2">
+          <div>
+            <label for="hstart">التاريخ</label>
+            <input id="hstart" name="start_date" type="date" min="<?= $holYear ?>-01-01" max="<?= $holYear ?>-12-31" required>
           </div>
-          <div class="row">
-            <button type="submit" class="btn small">حفظ التعديل</button>
+          <div>
+            <label for="hdays">عدد الأيام</label>
+            <input id="hdays" name="days" type="number" min="1" max="60" value="1">
           </div>
-        </form>
-        <form method="post" action="admin-settings.php?t=holidays" onsubmit="return confirm('حذف هذه العطلة؟');">
-          <input type="hidden" name="csrf" value="<?= htmlspecialchars(csrf_token()) ?>">
-          <input type="hidden" name="action" value="holiday_delete">
-          <input type="hidden" name="id" value="<?= (int) $h['id'] ?>">
-          <button type="submit" class="btn danger">حذف العطلة</button>
-        </form>
+        </div>
+        <p><button type="submit" class="btn small">إضافة الإغلاق</button></p>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>استعادة العطل الرسمية</h3>
+      <p class="hint">إن حُذفت عطلة بالخطأ، أعد تحميل العطل الافتراضية لهذه السنة. لن تُمسّ التعديلات الموجودة.</p>
+      <form method="post" action="admin-settings.php?t=holidays&amp;y=<?= $holYear ?>">
+        <input type="hidden" name="csrf" value="<?= htmlspecialchars(csrf_token()) ?>">
+        <input type="hidden" name="action" value="holiday_restore">
+        <input type="hidden" name="year" value="<?= $holYear ?>">
+        <button type="submit" class="btn ghost small">استعادة العطل الناقصة</button>
+      </form>
+    </div>
+  </div>
+
+  <?php if ($customs): ?>
+    <h2>الإغلاقات الخاصة (<?= count($customs) ?>)</h2>
+    <?php foreach ($customs as $h): ?>
+      <div class="item">
+        <div class="flatrow">
+          <span><b><?= htmlspecialchars((string) $h['name']) ?></b> — <?= htmlspecialchars((string) $h['start_date']) ?><?= (int) $h['days'] > 1 ? ' إلى ' . htmlspecialchars(holiday_end_date($h)) : '' ?> (<?= (int) $h['days'] ?> يوم)</span>
+          <form method="post" action="admin-settings.php?t=holidays&amp;y=<?= $holYear ?>" onsubmit="return confirm('حذف هذا الإغلاق الخاص؟');">
+            <input type="hidden" name="csrf" value="<?= htmlspecialchars(csrf_token()) ?>">
+            <input type="hidden" name="action" value="holiday_delete">
+            <input type="hidden" name="year" value="<?= $holYear ?>">
+            <input type="hidden" name="id" value="<?= (int) $h['id'] ?>">
+            <button type="submit" class="btn danger">حذف</button>
+          </form>
+        </div>
       </div>
-    </details>
-  <?php endforeach; ?>
+    <?php endforeach; ?>
+  <?php endif; ?>
+
 
 <?php elseif ($tab === 'faq'): ?>
 
@@ -540,16 +670,13 @@ admin_page_start(TABS[$tab], 'general');
     <form method="post" action="admin-settings.php?t=services">
       <input type="hidden" name="csrf" value="<?= htmlspecialchars(csrf_token()) ?>">
       <input type="hidden" name="action" value="service_save">
-      <div class="grid3">
-        <div>
-          <label for="icon">الأيقونة</label>
-          <select id="icon" name="icon">
-            <?php foreach (ICONS as $icon): ?><option value="<?= $icon ?>"><?= $icon ?></option><?php endforeach; ?>
-          </select>
-        </div>
+      <div class="grid2">
         <div><label for="minutes">المدة (دقيقة)</label><input id="minutes" name="minutes" type="number" min="15" max="240" value="60"></div>
         <div><label for="price">الثمن (درهم)</label><input id="price" name="price" type="number" min="0" max="10000" value="300"></div>
       </div>
+      <label>الأيقونة</label>
+      <p class="hint" style="margin:2px 0 0">تحت كل أيقونة اسمها، اختر الأقرب لمعنى الخدمة؛ تظهر بجانب عنوانها في الموقع.</p>
+      <?= icon_picker('heart') ?>
       <?php foreach (LANGS as $code => $label): ?>
         <details<?= $code === 'ar' ? ' open' : '' ?> class="item">
           <summary>محتوى الخدمة — <?= $label ?><?= $code === 'ar' ? ' (مطلوب)' : '' ?></summary>
@@ -569,24 +696,24 @@ admin_page_start(TABS[$tab], 'general');
   <h2>الخدمات الحالية (<?= count($services) ?>)</h2>
   <?php foreach ($services as $s): ?>
     <details class="item">
-      <summary><?= htmlspecialchars($s['title_ar']) ?> — <?= (int) $s['price'] ?> درهم</summary>
+      <summary>
+        <span class="sumic"><?= icon_svg((string) $s['icon']) ?></span>
+        <?= htmlspecialchars($s['title_ar']) ?> — <?= (int) $s['price'] ?> درهم
+        <span class="badge" style="margin-inline-start:8px"><?= htmlspecialchars(icon_label((string) $s['icon'])) ?></span>
+      </summary>
       <div class="body">
         <form method="post" action="admin-settings.php?t=services">
           <input type="hidden" name="csrf" value="<?= htmlspecialchars(csrf_token()) ?>">
           <input type="hidden" name="action" value="service_save">
           <input type="hidden" name="id" value="<?= (int) $s['id'] ?>">
-          <div class="grid3">
-            <div>
-              <label>الأيقونة</label>
-              <select name="icon">
-                <?php foreach (ICONS as $icon): ?>
-                  <option value="<?= $icon ?>"<?= $s['icon'] === $icon ? ' selected' : '' ?>><?= $icon ?></option>
-                <?php endforeach; ?>
-              </select>
-            </div>
+          <div class="grid2">
             <div><label>المدة (دقيقة)</label><input name="minutes" type="number" min="15" max="240" value="<?= (int) $s['minutes'] ?>"></div>
             <div><label>الثمن (درهم)</label><input name="price" type="number" min="0" max="10000" value="<?= (int) $s['price'] ?>"></div>
           </div>
+          <details class="ipick">
+            <summary>الأيقونة الحالية: <span class="sumic"><?= icon_svg((string) $s['icon']) ?></span><?= htmlspecialchars(icon_label((string) $s['icon'])) ?> — تغيير</summary>
+            <?= icon_picker((string) $s['icon']) ?>
+          </details>
           <?php foreach (LANGS as $code => $label): ?>
             <details class="item">
               <summary><?= $label ?></summary>

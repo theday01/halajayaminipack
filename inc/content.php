@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/holidays.php';
 
 /**
  * محتوى الموقع القادم من قاعدة البيانات، وتوليد أوقات المواعيد.
@@ -72,19 +73,7 @@ function horizon_days(): int
     return max(1, min(90, (int) setting('horizon_days', HORIZON_DAYS_DEFAULT)));
 }
 
-/** اسم العطلة إن كان التاريخ داخلها. */
-function holiday_name(string $date): ?string
-{
-    $st = db()->prepare(
-        'SELECT name FROM holidays
-         WHERE ?::date BETWEEN start_date AND start_date + (days - 1)
-         ORDER BY start_date LIMIT 1'
-    );
-    $st->execute([$date]);
-    $name = $st->fetchColumn();
-
-    return $name === false ? null : (string) $name;
-}
+/* holiday_name() وكل منطق العطل في inc/holidays.php (توليد تلقائي لكل سنة). */
 
 function day_is_open(string $date): bool
 {

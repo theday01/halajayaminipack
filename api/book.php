@@ -40,10 +40,31 @@ if (!in_array($time, slots_for($date), true) || is_past($date, $time)) {
 
 $pdo = db();
 
+/* قفل على نفس رقم البطاقة حتى لا يسجّل زائران حجزين متزامنين بنفس الرقم */
+$lockName = 'hala_' . substr(sha1($cin), 0, 32);
+$locked   = false;
+try {
+    $lk = $pdo->prepare('SELECT GET_LOCK(?, 5)');
+    $lk->execute([$lockName]);
+    $locked = ((int) $lk->fetchColumn()) === 1;
+} catch (PDOException $e) {
+    /* ميزة القفل قد تكون معطّلة على بعض الاستضافات؛ نكمل بدونها */
+    $locked = false;
+}
+
+$releaseLock = static function () use ($pdo, $lockName, $locked): void {
+    if (!$locked) {
+        return;
+    }
+    try {
+        $pdo->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
+    } catch (Throwable $e) {
+        /* يُحرَّر تلقائيًا عند إغلاق الاتصال */
+    }
+};
+
 try {
     $pdo->beginTransaction();
-    /* قفل على نفس رقم البطاقة حتى لا يسجّل زائران حجزين متزامنين بنفس الرقم */
-    $pdo->prepare('SELECT pg_advisory_xact_lock(hashtext(?))')->execute([$cin]);
 
     $prev = $pdo->prepare(
         'SELECT bdate, btime FROM bookings
@@ -53,6 +74,7 @@ try {
     $prev->execute([$cin]);
     if ($row = $prev->fetch()) {
         $pdo->rollBack();
+        $releaseLock();
         json_out([
             'ok'   => false,
             'code' => 'duplicate',
@@ -71,12 +93,15 @@ try {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    /* 23505 = خرق القيد الفريد: الوقت حُجز للتوّ */
-    if ($e->getCode() === '23505') {
+    $releaseLock();
+    /* 1062 = خرق القيد الفريد: الوقت حُجز للتوّ */
+    if (db_is_duplicate_error($e)) {
         json_out(['ok' => false, 'code' => 'taken'], 409);
     }
     json_out(['ok' => false, 'code' => 'server'], 500);
 }
+
+$releaseLock();
 
 json_out([
     'ok'      => true,

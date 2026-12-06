@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/inc/content.php';
+require_once __DIR__ . '/inc/icons.php';
 
 if (!is_installed()) {
     setup_required_page();
@@ -13,8 +14,17 @@ try {
     setup_required_page();
 }
 ?>
+<?php
+/* اللغة المختارة سابقًا تُحفظ في كوكي، فلا يُسأل الزائر عنها في كل زيارة */
+$savedLang = (string) ($_COOKIE['lang'] ?? '');
+if (!in_array($savedLang, languages(), true)) {
+    $savedLang = '';
+}
+$htmlLang = $savedLang === 'fr' ? 'fr' : ($savedLang === 'da' ? 'ar-MA' : 'ar');
+$htmlDir  = $savedLang === 'fr' ? 'ltr' : 'rtl';
+?>
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="light">
+<html lang="<?= $htmlLang ?>" dir="<?= $htmlDir ?>" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -52,6 +62,9 @@ try {
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
 <symbol id="i-chev" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></symbol>
+<?= icon_symbols(['user', 'people', 'smile', 'wind', 'refresh', 'eye', 'flame', 'moon', 'zap', 'compass', 'heart']) ?>
 </defs></svg>
 <div class="util">
   <div class="wrap">
@@ -175,6 +188,7 @@ try {
         <input id="cin" dir="ltr" style="text-align:left;text-transform:uppercase" maxlength="8" placeholder="AB123456" autocomplete="off" spellcheck="false">
         <div class="res" id="res" role="status" aria-live="polite"></div>
         <button class="btn" id="go" disabled data-i="go"></button>
+        <a class="btn" id="wago" href="#" target="_blank" rel="noopener" hidden data-i="wab"></a>
         <p class="hint" id="hint"></p>
       </div>
     </div>
@@ -194,8 +208,8 @@ try {
     <h2 data-i="ch"></h2>
     <p class="sub" data-i="cs"></p>
     <div class="cards">
-      <div class="c"><span class="ic2"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></span><h3 data-i="cw"></h3><p class="ltr">+212 676 494 005</p><a class="btn" href="https://wa.me/212676494005" target="_blank" rel="noopener" data-i="cwb"></a></div>
-      <div class="c"><span class="ic2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg></span><h3><a href="https://www.google.com/maps?q=33.893169,-6.313966&amp;z=17" target="_blank" rel="noopener" data-i="ca" title="اعرض المكان في خرائط جوجل"></a></h3><p data-i="cav"></p></div>
+      <div class="c"><span class="ic2"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></span><h3 data-i="cw"></h3><p class="ltr">+212 676 494 005<button class="cpc" id="cpc" type="button" data-i="cp"></button><button class="cpc icb" id="shb" type="button" hidden aria-label="share"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg></button></p><a class="btn" href="https://wa.me/212676494005" target="_blank" rel="noopener" data-i="cwb"></a></div>
+      <div class="c"><span class="ic2"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg></span><h3><a href="https://www.google.com/maps/place/33%C2%B053'35.4%22N+6%C2%B018'50.3%22W/@33.893169,-6.3146111,237m/data=!3m2!1e3!4b1!4m13!1m8!3m7!1s0xda0ceb6ac75ef1b:0xcbccf252f4d75d31!2sTiflet!3b1!8m2!3d33.8954803!4d-6.3207151!16s%2Fm%2F03nsl61!3m3!8m2!3d33.893169!4d-6.313966!5m1!1e4" target="_blank" rel="noopener" data-i="ca" title="اعرض المكان في خرائط جوجل"></a></h3><p data-i="cav"></p></div>
       <div class="c"><span class="ic2"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></span><h3 data-i="co"></h3><p data-i="cov"></p></div>
     </div>
   </div>
@@ -228,6 +242,7 @@ try {
   <div class="wrap fb"><span data-i="copy"></span><span class="dev">تصميم وتطوير الموقع: <?= htmlspecialchars(DEVELOPER) ?></span><span data-i="fn"></span></div>
 </footer>
 
+<button class="tbtn" id="tbtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></button>
 <div class="fab"><a class="w" href="https://wa.me/212676494005" target="_blank" rel="noopener"><i><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></i><span data-i="fw"></span></a><a class="k" href="#booking"><i><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></i><span data-i="fk"></span></a></div>
 
 <div class="lg" id="lg" role="dialog" aria-modal="true" aria-labelledby="lgt" hidden>
@@ -261,7 +276,7 @@ ar:{dir:'rtl',days:DA,months:MA,sep:'، ',
  
  ch:'يسعدنا سماعك',cs:'تواصل معنا بالطريقة التي تناسبك.',cw:'واتساب',cwb:'راسلنا',ca:'العنوان',cav:'إقامة النرجس، شقة 4، قرب طاكسيات الكاموني، تيفلت',co:'أوقات العمل',cov:'من الاثنين إلى السبت<br>من 9:00 إلى 18:00',
  bsub:'هالة جاية، تيفلت',mn:'القائمة',hm1:'سرّية تامة',hc1:'سرّية تامة',hc1s:'خصوصيتك مصونة بالكامل',hc2:'جلسة عبر الفيديو',hc2s:'من منزلك',ac1t:'ماستر',ac1d:'علم النفس الصحي الإكلينيكي',ac2t:'تدريب ميداني',ac2d:'المستشفى العسكري، الطب النفسي',ac3d:'مستشفى الرازي، طب الأطفال',at1:'العلاج المعرفي السلوكي (CBT)',at2:'العلاج المتمركز حول الصدمات',at3:'المواكبة النفسية للأفراد والأسر',fd:'فضاء للاستماع والمواكبة النفسية في تيفلت، بجلسات حضورية أو عن بُعد، في إطار مهني يحترم خصوصيتك.',fl1:'روابط سريعة',fl3:'تواصل معنا',fn:'في حالات الطوارئ النفسية، توجّه إلى أقرب مستعجلات.',
- cl:'رقم البطاقة الوطنية',okb:(d,t)=>'تم تسجيل حجزك فعليًا يوم '+d+' على الساعة '+t+'. أرسل الرسالة الجاهزة على واتساب ليصلك تأكيد الطبيبة.',dupb:(d,t)=>'رقم البطاقة الوطنية هذا مسجّل مسبقًا بحجز يوم '+d+' على الساعة '+t+'. إن أردت تغيير الموعد أو حجز موعد آخر، تواصل مع الطبيبة عبر واتساب.',tkb:'هذا الموعد حُجز للتوّ، اختر وقتًا آخر من فضلك.',err:'تعذّر إتمام الحجز الآن. تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.',
+ cl:'رقم البطاقة الوطنية',okb:(d,t)=>'تم تسجيل حجزك فعليًا يوم '+d+' على الساعة '+t+'. أرسل الرسالة الجاهزة على واتساب ليصلك تأكيد الطبيبة.',dupb:(d,t)=>'رقم البطاقة الوطنية هذا مسجّل مسبقًا بحجز يوم '+d+' على الساعة '+t+'. إن أردت تغيير الموعد أو حجز موعد آخر، تواصل مع الطبيبة عبر واتساب.',tkb:'هذا الموعد حُجز للتوّ، اختر وقتًا آخر من فضلك.',err:'تعذّر إتمام الحجز الآن. تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.',wab:'تأكيد عبر واتساب',wat:'سيُفتح واتساب تلقائيًا بعد 5 ثوانٍ لإرسال رسالتك.',cp:'نسخ',copied:'تم نسخ الرقم',shr:'مشاركة',tt:'العودة للأعلى',
  copy:'© <?= date('Y') ?> مركز الدعم النفسي والاجتماعي',fw:'واتساب',fk:'احجز'}},
 da:{dir:'rtl',days:DA,months:MA,sep:'، ',
  msg:(d,t,n,p,c)=>'سلام، بغيت نحجز موعد نهار '+d+' فالساعة '+t+'.\nالسمية: '+n+'\nرقم البطاقة الوطنية: '+c+'\nالتيليفون: '+p,
@@ -277,7 +292,7 @@ da:{dir:'rtl',days:DA,months:MA,sep:'، ',
  
  ch:'يسعدنا نسمعوك',cs:'تاصل بنا بالطريقة اللي كتناسبك.',cw:'واتساب',cwb:'كتب لينا',ca:'العنوان',cav:'إقامة النرجس، شقة 4، حدا طاكسيات الكاموني، تيفلت',co:'أوقات الخدمة',cov:'من الاثنين للسبت<br>من 9:00 حتى 18:00',
  bsub:'هالة جاية، تيفلت',mn:'القائمة',hm1:'سرية تامة',hc1:'سرية تامة',hc1s:'الخصوصية ديالك محفوظة',hc2:'جلسة بالفيديو',hc2s:'من دارك',ac1t:'ماستر',ac1d:'علم النفس الصحي الإكلينيكي',ac2t:'تداريب ميدانية',ac2d:'المستشفى العسكري، الطب النفسي',ac3d:'مستشفى الرازي، طب الأطفال',at1:'العلاج المعرفي السلوكي (CBT)',at2:'العلاج المتمركز على الصدمات',at3:'المواكبة النفسية للأفراد والأسر',fd:'بلاصة للسماع والمواكبة النفسية ف تيفلت، بجلسات حضورية ولا عن بعد، فإطار مهني كيحترم الخصوصية ديالك.',fl1:'روابط سريعة',fl3:'تاصل بنا',fn:'فحالات الطوارئ النفسية، سير لأقرب مستعجلات.',
- cl:'رقم البطاقة الوطنية',okb:(d,t)=>'تسجل الحجز ديالك فعليًا نهار '+d+' فالساعة '+t+'. صيفط الرسالة الواجدة فواتساب باش يجيك تأكيد الطبيبة.',dupb:(d,t)=>'رقم البطاقة الوطنية هادا مسجل من قبل بحجز نهار '+d+' فالساعة '+t+'. إلا بغيت تبدل الموعد ولا تحجز موعد آخر، تاصل بالطبيبة فواتساب.',tkb:'هاد الوقت تحجز دابا، اختار وقت آخر عافاك.',err:'ما قدرناش نسجلو الحجز دابا. تشيك على الكونيكسيون ديالك وعاود جرّب.',
+ cl:'رقم البطاقة الوطنية',okb:(d,t)=>'تسجل الحجز ديالك فعليًا نهار '+d+' فالساعة '+t+'. صيفط الرسالة الواجدة فواتساب باش يجيك تأكيد الطبيبة.',dupb:(d,t)=>'رقم البطاقة الوطنية هادا مسجل من قبل بحجز نهار '+d+' فالساعة '+t+'. إلا بغيت تبدل الموعد ولا تحجز موعد آخر، تاصل بالطبيبة فواتساب.',tkb:'هاد الوقت تحجز دابا، اختار وقت آخر عافاك.',err:'ما قدرناش نسجلو الحجز دابا. تشيك على الكونيكسيون ديالك وعاود جرّب.',wab:'أكد عبر واتساب',wat:'واتساب غادي يفتح بوحدو من بعد 5 ثواني باش تصيفط الرسالة.',cp:'نسخ',copied:'تنسخ الرقم',shr:'شارك',tt:'عاود لفوق',
  copy:'© <?= date('Y') ?> مركز الدعم النفسي والاجتماعي',fw:'واتساب',fk:'احجز'}},
 fr:{dir:'ltr',days:['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'],months:['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],sep:', ',
  msg:(d,t,n,p,c)=>'Bonjour, je souhaite réserver un rendez-vous le '+d+' à '+t+'.\nNom : '+n+'\nCIN : '+c+'\nTéléphone : '+p,
@@ -293,7 +308,7 @@ fr:{dir:'ltr',days:['dimanche','lundi','mardi','mercredi','jeudi','vendredi','sa
  
  ch:'Nous sommes à votre écoute',cs:'Contactez-nous comme vous préférez.',cw:'WhatsApp',cwb:'Écrire',ca:'Adresse',cav:'Résidence Narjis, appartement 4, près des taxis Kamouni, Tiflet',co:'Horaires',cov:'Du lundi au samedi<br>de 9h00 à 18h00',
  bsub:'Hala Jaya, Tiflet',mn:'Menu',hm1:'Confidentialité totale',hc1:'Confidentialité totale',hc1s:'Votre vie privée est protégée',hc2:'Séance en visio',hc2s:'depuis chez vous',ac1t:'Master',ac1d:'Psychologie de la santé clinique',ac2t:'Stage clinique',ac2d:'Hôpital militaire, psychiatrie',ac3d:'Hôpital Ar-Razi, pédiatrie',at1:'Thérapie cognitivo-comportementale (TCC)',at2:'Thérapie centrée sur les traumatismes',at3:'Accompagnement des individus et des familles',fd:'Un espace d’écoute et d’accompagnement psychologique à Tiflet, en séances au centre ou à distance, dans un cadre professionnel qui respecte votre vie privée.',fl1:'Navigation',fl3:'Contact',fn:'En cas d’urgence psychologique, rendez-vous aux urgences les plus proches.',
- cl:'Numéro de la carte nationale (CIN)',okb:(d,t)=>'Votre rendez-vous du '+d+' à '+t+' est bien enregistré. Envoyez le message pré-rempli sur WhatsApp pour recevoir la confirmation de la praticienne.',dupb:(d,t)=>'Ce numéro de CIN a déjà un rendez-vous le '+d+' à '+t+'. Pour modifier ce rendez-vous ou en prendre un autre, contactez la praticienne sur WhatsApp.',tkb:'Ce créneau vient d’être réservé, merci d’en choisir un autre.',err:'La réservation n’a pas pu être enregistrée. Vérifiez votre connexion puis réessayez.',
+ cl:'Numéro de la carte nationale (CIN)',okb:(d,t)=>'Votre rendez-vous du '+d+' à '+t+' est bien enregistré. Envoyez le message pré-rempli sur WhatsApp pour recevoir la confirmation de la praticienne.',dupb:(d,t)=>'Ce numéro de CIN a déjà un rendez-vous le '+d+' à '+t+'. Pour modifier ce rendez-vous ou en prendre un autre, contactez la praticienne sur WhatsApp.',tkb:'Ce créneau vient d’être réservé, merci d’en choisir un autre.',err:'La réservation n’a pas pu être enregistrée. Vérifiez votre connexion puis réessayez.',wab:'Confirmer via WhatsApp',wat:'WhatsApp s’ouvrira automatiquement dans 5 secondes pour envoyer votre message.',cp:'Copier',copied:'Numéro copié',shr:'Partager',tt:'Haut de page',
  copy:'© <?= date('Y') ?> Centre de soutien psychologique et social',fw:'WhatsApp',fk:'Réserver'}}
 };
 
@@ -339,7 +354,14 @@ function railUpd(){
 const $=id=>document.getElementById(id);
 const root=document.documentElement;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let lang=store.get('lang');if(!L[lang])lang='ar';
+/* اللغة المحفوظة: كوكي يقرأه الخادم + localStorage كنسخة احتياطية */
+const saveLang=v=>{store.set('lang',v);try{document.cookie='lang='+v+';path=/;max-age=31536000;SameSite=Lax'}catch(e){}};
+const SAVED_LANG=<?= json_encode($savedLang, JSON_UNESCAPED_UNICODE) ?>;
+let lang=SAVED_LANG||store.get('lang');
+if(!L[lang])lang='';
+const needPick=!lang;
+if(needPick)lang='ar';
+if(!SAVED_LANG&&!needPick)saveLang(lang);
 let theme=store.get('theme');
 if(theme!=='dark'&&theme!=='light')theme='light';
 const p2=n=>String(n).padStart(2,'0');
@@ -368,6 +390,7 @@ function applyLang(){
   root.lang=lang==='da'?'ar-MA':lang;root.dir=C.dir;
   document.querySelectorAll('[data-i]').forEach(e=>{e.innerHTML=C.t[e.dataset.i]});
   $('th').setAttribute('aria-label',C.t.tm);$('th').title=C.t.tm;$('bg').setAttribute('aria-label',C.t.mn);
+  $('tbtn').setAttribute('aria-label',C.t.tt);$('tbtn').title=C.t.tt;
   document.title=C.t.brand;
   syncLangMenu();
   $('flsv').innerHTML=svcList().map(x=>'<a href="#services">'+esc(x.title)+'</a>').join('');
@@ -398,7 +421,7 @@ function renderTimes(){
 }
 function label(){const C=L[lang],d=days[day];return C.days[d.getDay()]+' '+d.getDate()+' '+C.months[d.getMonth()]}
 function showRes(kind,msg){const r=$('res');r.className='res show '+kind;r.textContent=msg}
-function hideRes(){const r=$('res');r.className='res';r.textContent=''}
+function hideRes(){$('wago').hidden=true;const r=$('res');r.className='res';r.textContent=''}
 function upd(){
   const C=L[lang],ok=day!==null&&time!==null,name=$('nm').value.trim(),ph=$('ph').value.replace(/\D/g,''),cin=$('cin').value.trim().toUpperCase();
   $('sum').textContent=ok?label()+C.sep+time:'-';
@@ -415,8 +438,10 @@ $('go').onclick=async()=>{
     const r=await fetch('api/book.php',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({name:name,phone:ph,cin:cin,date:ds,time:slot})});
     const j=await r.json();
     if(j&&j.ok){
-      showRes('ok',C.t.okb(dlabel,slot));
-      window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(C.msg(dlabel,slot,name,ph,cin)),'_blank','noopener');
+      const wurl='https://wa.me/'+WA+'?text='+encodeURIComponent(C.msg(dlabel,slot,name,ph,cin));
+      showRes('ok',C.t.okb(dlabel,slot)+' '+C.t.wat);
+      const wg=$('wago');wg.href=wurl;wg.hidden=false;
+      setTimeout(()=>{try{window.open(wurl,'_blank','noopener')}catch(e){}},5000);
       day=null;time=null;$('nm').value='';$('ph').value='';$('cin').value='';
       renderDays();upd();loadSlots();
       return;
@@ -428,7 +453,7 @@ $('go').onclick=async()=>{
   upd();
 };
 $('th').onclick=()=>{theme=theme==='dark'?'light':'dark';store.set('theme',theme);applyTheme()};
-document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lang=b.dataset.l;store.set('lang',lang);applyLang();closeLang()});
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lang=b.dataset.l;saveLang(lang);applyLang();closeLang()});
 /* language dropdown */
 const langBox=$('lang'),lbtn=$('lbtn'),lmenu=$('lmenu');
 const LNAME={ar:'العربية',da:'الدارجة',fr:'Français'};
@@ -472,19 +497,39 @@ rail.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;dn=tru
 addEventListener('pointermove',e=>{if(dn)rail.scrollLeft=sl-(e.clientX-sx)});
 addEventListener('pointerup',()=>{if(dn){dn=false;rail.classList.remove('drag')}});
 
-const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
 const lgEl=$('lg'),picks=[...lgEl.querySelectorAll('[data-pick]')];
-function closeLg(l){lang=l;store.set('lang',l);ss.set('picked','1');applyLang();lgEl.hidden=true;document.body.style.overflow=''}
+function closeLg(l){lang=l;saveLang(l);applyLang();lgEl.hidden=true;document.body.style.overflow=''}
 picks.forEach(b=>b.onclick=()=>closeLg(b.dataset.pick));
 lgEl.addEventListener('keydown',e=>{
   if(e.key==='Escape'){closeLg(lang)}
   if(e.key==='Tab'){const i=picks.indexOf(document.activeElement);const n=e.shiftKey?(i<=0?picks.length-1:i-1):(i+1)%picks.length;picks[n].focus();e.preventDefault()}
 });
-if(!ss.get('picked')){
+/* لا يُطلب اختيار اللغة مرة أخرى إن كانت محفوظة من زيارة سابقة */
+if(needPick){
   picks.forEach(b=>b.setAttribute('aria-pressed',b.dataset.pick===lang));
   lgEl.hidden=false;document.body.style.overflow='hidden';
   (picks.find(b=>b.dataset.pick===lang)||picks[0]).focus();
 }
+/* نسخ رقم الهاتف والمشاركة */
+const PH='212676494005';
+$('cpc').onclick=async()=>{
+  try{await navigator.clipboard.writeText('+'+PH)}catch(e){
+    const t=document.createElement('textarea');t.value='+'+PH;t.style.position='fixed';t.style.opacity='0';
+    document.body.appendChild(t);t.select();
+    try{document.execCommand('copy')}catch(_){}
+    t.remove();
+  }
+  const b=$('cpc');b.textContent=L[lang].t.copied;
+  setTimeout(()=>{b.textContent=L[lang].t.cp},1600);
+};
+if(navigator.share){
+  const s=$('shb');s.hidden=false;s.setAttribute('aria-label',L[lang].t.shr);s.title=L[lang].t.shr;
+  s.onclick=()=>{navigator.share({title:L[lang].t.brand,text:'+'+PH,url:location.href}).catch(()=>{})};
+}
+/* زر العودة للأعلى */
+const tb=$('tbtn');
+addEventListener('scroll',()=>tb.classList.toggle('show',scrollY>600),{passive:true});
+tb.onclick=()=>scrollTo({top:0,behavior:'smooth'});
 applyTheme();applyLang();
 </script>
 </body>
