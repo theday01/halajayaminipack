@@ -1,8 +1,4 @@
-/.freebuff/
 /inc/local.php
 /storage/installed.lock
 /storage/uploads/*
 !/storage/uploads/.htaccess
-/hala-infinityfree.zip
-/باش تحدف
-

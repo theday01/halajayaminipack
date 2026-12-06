@@ -29,7 +29,7 @@ $checks = [
     'إضافة GD للصور'                   => extension_loaded('gd'),
     'إضافة mbstring'                   => extension_loaded('mbstring'),
     'المجلد storage قابل للكتابة'      => is_dir(__DIR__ . '/storage') && is_writable(__DIR__ . '/storage'),
-    'المجلد الرئيسي قابل للكتابة'       => is_writable(__DIR__),
+    'المجلد inc قابل للكتابة'          => is_dir(__DIR__ . '/inc') && is_writable(__DIR__ . '/inc'),
 ];
 $allOk = !in_array(false, $checks, true);
 

@@ -113,8 +113,7 @@ mini/
 ├── install.php                # معالج التثبيت عبر المتصفح (فحص المتطلبات، القاعدة، حساب الإدارة)
 ├── admin.php                  # لوحة الإدارة: تسجيل الدخول وإدارة الحجوزات
 ├── admin-settings.php         # لوحة الإدارة: الإعدادات (الصور، الأوقات، العطل، الأسئلة، الخدمات، الأمان)
-├── create-bookings.cmd        # سكربت Windows لإنشاء 30 حجزًا تجريبيًا عبر PHP CLI
-├── .gitignore                 # استبعاد الملفات الحساسة والمؤقتة (inc/local.php, storage/uploads/*, ...)
+├── .gitignore                 # استبعاد الملفات الخاصة ببيئة التشغيل (inc/local.php, storage/installed.lock, storage/uploads/*)
 │
 ├── api/
 │   ├── slots.php              # نقطة نهاية GET لجلب الأوقات المتاحة والمحجوزة ليوم محدد
