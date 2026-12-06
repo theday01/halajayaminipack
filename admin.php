@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 
+/**
+ * لوحة الإدارة وإدارة الحجوزات — منصة السيدة هالة جاية.
+ * كل الشكر والتقدير للأستاذ ياسين جاية والسيدة هالة جاية على الثقة الكريمة.
+ */
+
 require_once __DIR__ . '/inc/booking.php';
 require_once __DIR__ . '/inc/admin-ui.php';
 
